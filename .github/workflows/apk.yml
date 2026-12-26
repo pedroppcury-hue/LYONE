@@ -1,4 +1,3 @@
-.github/workflows/apk.yml
 name: Gerar APK
 on: [push, workflow_dispatch]
 jobs:
