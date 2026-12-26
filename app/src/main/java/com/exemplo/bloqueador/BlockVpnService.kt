@@ -94,10 +94,16 @@ class BlockVpnService : VpnService() {
     private val doh = listOf("use-application-dns.net", "dns.google", "cloudflare-dns.com",
         "dns.quad9.net", "doh.opendns.com", "dns.nextdns.io", "dns.adguard-dns.com")
 
-    private fun isBlocked(host: String) =
-        doh.any { host == it || host.endsWith(".$it") } ||
-        getSharedPreferences("sites", MODE_PRIVATE).getStringSet("lista", emptySet())!!
-            .any { host == it || host.endsWith(".$it") }
+    // bloqueados sempre, em qualquer terminação (.com, .org, .net...)
+    private val adultos = listOf("porn", "xvideos", "xnxx", "xhamster", "redtube", "xxx",
+        "phncdn", "brazzers", "chaturbate", "hentai", "onlyfans")
+
+    private fun isBlocked(host: String): Boolean {
+        val lista = getSharedPreferences("sites", MODE_PRIVATE).getStringSet("lista", emptySet())!!
+        return doh.any { host == it || host.endsWith(".$it") } ||
+            adultos.any { it in host } ||
+            lista.any { if ('.' in it) host == it || host.endsWith(".$it") else it in host }
+    }
 
     /** Responde "esse domínio não existe". */
     private fun nxdomain(q: ByteArray): ByteArray {
@@ -113,7 +119,7 @@ class BlockVpnService : VpnService() {
     private fun forward(q: ByteArray): ByteArray = DatagramSocket().use { s ->
         protect(s)
         s.soTimeout = 5000
-        s.send(DatagramPacket(q, q.size, InetAddress.getByName("1.1.1.1"), 53))
+        s.send(DatagramPacket(q, q.size, InetAddress.getByName("1.1.1.3"), 53))
         val r = DatagramPacket(ByteArray(4096), 4096)
         s.receive(r)
         r.data.copyOf(r.length)
